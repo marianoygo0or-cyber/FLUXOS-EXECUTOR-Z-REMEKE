@@ -1126,7 +1126,7 @@ function F.openRobloxConsole()
     end
 end
 --!nonstrict
--- FLUXOS REMIX v32.19 — BLOCO 6/7 (Settings)
+-- FLUXOS REMIX v32.19 — BLOCO 6/7 (Settings) - CORRIGIDO
 local F = getgenv().Fluxos
 if not F or not F.page then error("Carregue os Blocos 1 e 2 primeiro.") end
 
@@ -1155,7 +1155,8 @@ local function sub(name)
         local s = mk("ScrollingFrame", {
             Size = UDim2.new(1, -20, 1, -14), Position = UDim2.fromOffset(10, 7),
             BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
-            ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(0, 0, 0, 300, 0),
+            ScrollBarImageColor3 = T.accent,
+            CanvasSize = UDim2.new(0, 0, 0, 400, 0), -- Será atualizado dinamicamente
             ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false,
             ZIndex = 25, Parent = setBody,
         })
@@ -1164,14 +1165,20 @@ local function sub(name)
     return F.subPages[name]
 end
 
-local ord = 0
-local function sRow(parent, title, desc, kind, cb)
-    ord = ord + 1
-    local yPos = (ord - 1) * 42
+-- Contador de ordem por aba para posicionamento correto
+local rowOrder = {}
+local function getYPos(pageName)
+    rowOrder[pageName] = (rowOrder[pageName] or 0) + 1
+    return (rowOrder[pageName] - 1) * 42
+end
+
+local function sRow(parent, pageName, title, desc, kind, cb)
+    local yPos = getYPos(pageName)
     local r = mk("Frame", {
         Size = UDim2.new(1, -4, 0, 38), Position = UDim2.fromOffset(2, yPos),
         BackgroundTransparency = 1, ZIndex = 25, Parent = parent,
     })
+
     lbl(r, title, UDim2.new(1, -115, 0, 13), UDim2.fromOffset(2, 5), T.text, 9).ZIndex = 26
     lbl(r, desc, UDim2.new(1, -115, 0, 11), UDim2.fromOffset(2, 19), T.sub, 8).ZIndex = 26
 
@@ -1226,34 +1233,42 @@ local function sRow(parent, title, desc, kind, cb)
     return r
 end
 
+-- ══════════════ ABA GENERAL ══════════════
 local gP = sub("General")
-sRow(gP, "Opening mode", "Choose how to open menu", "mode")
-sRow(gP, "FPS", "Set FPS cap", "fps")
-sRow(gP, "Fullscreen", "Expand interface", "toggle", function(on)
+rowOrder["General"] = 0
+sRow(gP, "General", "Opening mode", "Choose how to open menu", "mode")
+sRow(gP, "General", "FPS", "Set FPS cap", "fps")
+sRow(gP, "General", "Fullscreen", "Expand interface", "toggle", function(on)
     local w, h = on and 760 or W, on and 380 or H
     tw(F.main, 0.18, { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2) }, Enum.EasingStyle.Back)
 end)
-sRow(gP, "Console", "Open developer console", "tap", function()
+sRow(gP, "General", "Console", "Open developer console", "tap", function()
     pcall(F.Services.StarterGui.SetCore, F.Services.StarterGui, "DevConsoleVisible", true)
 end)
 gP.CanvasSize = UDim2.new(0, 0, 0, 200, 0)
 
+-- ══════════════ ABA APPEARANCE ══════════════
 local aP = sub("Appearance")
-sRow(aP, "Theme", "Change interface color scheme", "mode")
-sRow(aP, "Animations", "Enable smooth transitions", "toggle", function(on) F.anim = on end)
+rowOrder["Appearance"] = 0
+sRow(aP, "Appearance", "Theme", "Change interface color scheme", "mode")
+sRow(aP, "Appearance", "Animations", "Enable smooth transitions", "toggle", function(on) F.anim = on end)
 aP.CanvasSize = UDim2.new(0, 0, 0, 110, 0)
 
+-- ══════════════ ABA SCRIPTING ══════════════
 local scP = sub("Scripting")
-sRow(scP, "Syntax highlight", "Highlight code syntax for readability", "toggle", function(on)
+rowOrder["Scripting"] = 0
+sRow(scP, "Scripting", "Syntax highlight", "Highlight code syntax for readability", "toggle", function(on)
     if F.editor then F.editor.TextColor3 = on and T.text or T.sub end
 end)
 scP.CanvasSize = UDim2.new(0, 0, 0, 70, 0)
 
+-- ══════════════ ABA OTHER ══════════════
 local oP = sub("Other")
-sRow(oP, "Console", "Open developer console", "tap", function()
+rowOrder["Other"] = 0
+sRow(oP, "Other", "Console", "Open developer console", "tap", function()
     pcall(F.Services.StarterGui.SetCore, F.Services.StarterGui, "DevConsoleVisible", true)
 end)
-sRow(oP, "Server Hop", "Reconnect to other server", "tap", function()
+sRow(oP, "Other", "Server Hop", "Reconnect to other server", "tap", function()
     F.toast("Tentando Server Hop...", "warn")
     pcall(function()
         local d = HS:JSONDecode(HS:GetAsync("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=10"))
@@ -1265,12 +1280,13 @@ sRow(oP, "Server Hop", "Reconnect to other server", "tap", function()
         end
     end)
 end)
-sRow(oP, "Rejoin", "Quickly reconnect to current server", "tap", function()
+sRow(oP, "Other", "Rejoin", "Quickly reconnect to current server", "tap", function()
     TS:Teleport(game.PlaceId, LP)
 end)
-sRow(oP, "Exit", "Leave the server", "tap", function() F.setOpen(false) end)
+sRow(oP, "Other", "Exit", "Leave the server", "tap", function() F.setOpen(false) end)
 oP.CanvasSize = UDim2.new(0, 0, 0, 200, 0)
 
+-- ══════════════ BARRA INFERIOR DE ABAS ══════════════
 local botBar = mk("Frame", {
     Size = UDim2.new(1, -20, 0, 28), Position = UDim2.new(0, 10, 1, -34),
     BackgroundColor3 = T.card, ZIndex = 24, Parent = pSet,
@@ -1285,6 +1301,8 @@ function F.setTab(id)
         tw(b.l, 0.12, { TextColor3 = k == id and T.text or T.sub })
     end
     setTitle.Text = id == "General" and "Fluxus settings" or id
+
+    -- Animação em cascata para a aba selecionada
     local sp = F.subPages[id]
     if sp and sp.Visible then
         local anims = {}
